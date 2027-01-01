@@ -1,0 +1,128 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blooming Days 2027</title>
+<style>
+:root{--pink:#F5DCE8;--rose:#EBC4D8;--lav:#E8DFF5;--pur:#CBB9E8;--ind:#AAB4DC;--blue:#DCEAF7;--yel:#FFF0C9;--sage:#DCEBDD;--cream:#FFF9F3;--ink:#514B5B}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 "Nunito",system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:.2em 0 .5em}
+nav{position:fixed;left:0;top:0;bottom:0;width:180px;background:var(--lav);padding:12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+main{margin-left:180px;padding:20px;max-width:980px}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--pur);border-radius:12px;padding:8px 11px;background:#fff}
+button{cursor:pointer;background:var(--pink)}nav button{border:0;background:none;text-align:left;white-space:nowrap}nav .on{background:#fff}
+:focus-visible{outline:3px solid #6a5a99}textarea{width:100%;min-height:76px}
+section{background:#fff;border:1px solid var(--lav);border-radius:22px;padding:16px;margin-bottom:16px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}label{display:block;font-size:.9rem}label>input:not([type=checkbox]),label>select{width:100%}
+.card{border-radius:18px 18px 18px 4px;padding:12px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar{display:flex;align-items:flex-end;gap:3px;height:120px;overflow-x:auto}.bar div{flex:1;min-width:14px;text-align:center;font-size:.7rem}.bar i{display:block;background:var(--pur);border-radius:6px 6px 0 0}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;overflow-x:auto}.heat button{width:12px;height:12px;padding:0;border:0;border-radius:3px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:6px;border-bottom:1px solid var(--lav);text-align:left}
+@media(max-width:700px){nav{top:auto;right:0;width:auto;flex-direction:row;z-index:2;padding:6px}main{margin:0;padding:12px 12px 90px}}
+</style></head><body><nav id="nav" aria-label="Menu"></nav><main id="app"></main>
+<script>
+'use strict';
+const Y='2027',$=s=>document.querySelector(s);
+const iso=d=>d.toISOString().slice(0,10),dt=s=>new Date(s+'T00:00:00Z'),add=(s,n)=>iso(new Date(+dt(s)+n*864e5));
+const fmt=s=>dt(s).toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'});
+const clamp=s=>s<Y+'-01-01'?Y+'-01-01':s>Y+'-12-31'?Y+'-12-31':s;
+const today=()=>clamp(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date()));
+const monday=s=>add(s,-((dt(s).getUTCDay()+6)%7));
+const shiftM=(s,n)=>{const d=dt(s.slice(0,7)+'-01');d.setUTCMonth(d.getUTCMonth()+n);return clamp(iso(d))};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const MON='Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
+const C={
+karier:['Karier','--pink','Jenis|Cari lowongan|Baca deskripsi|Siapkan/perbarui CV|Surat lamaran|Kirim lamaran|Follow up|Persiapan wawancara|Wawancara|Persiapan psikotes|Psikotes|Tes teknis|Riset karier',''],
+belajar:['Belajar','--lav','Jalur|SKD: TWK|SKD: TIU|SKD: TKP|SKD: Tryout|Psikologi|Filsafat|Sosiologi|Sejarah|Ekonomi|Biologi|Astronomi|Matematika|Fisika|Sastra|Budaya|Teknologi|AI|Statistika|Geografi|Politik|Bisnis|Manajemen|Komunikasi|Pengetahuan umum|Lainnya','subject:Subjek lain:t,topic:Topik:t,source:Sumber:t,method:Metode:t,q:Jumlah soal:n,right:Benar:n,wrong:Salah:n,score:Skor:n,takeaway:Yang kupelajari:ta,sat:Kepuasan:1|2|3|4|5'],
+baca:['Membaca','--blue','Jenis|Fiksi|Novel|Cerpen|Non-fiksi|Jurnal ilmiah|Artikel psikologi|Artikel populer|Buku lain','author:Penulis:t,pages:Halaman dibaca:n,shelf:Status bacaan:Ingin dibaca|Sedang dibaca|Tamat|Ditahan,rating:Rating:1|2|3|4|5,quote:Kutipan favorit:ta'],
+rumah:['Rumah','--cream','Tugas|Kamar|Cuci piring|Cuci baju|Lipat baju|Menyapu|Mengepel|Merapikan|Memasak|Belanja|Lainnya',''],
+nulis:['Menulis','--yel','Kegiatan|Menulis fiksi|Karakter|Plot|Worldbuilding|Draf|Edit|Tulis ulang|Brainstorming|Riset','project:Proyek:t,genre:Genre:t,words:Jumlah kata:n,goal:Tujuan sesi:t,draft:Editor (tersimpan otomatis):ta'],
+bahasa:['Bahasa','--ind','Fokus|Kosakata|Grammar|Listening|Speaking|Reading|Writing|Pelafalan|IELTS|TOEFL|Academic English|Business|Percakapan','lang:Bahasa (default English):t,vocab:Kosakata baru (pisahkan koma):ta,score:Skor latihan:n,source:Sumber:t'],
+gerak:['Gerak','--sage','Jenis|Peregangan|Aerobik|Senam ringan|Jalan kaki|Home workout|Mobilitas|Lainnya','intensity:Intensitas:Ringan|Sedang|Kuat,before:Energi sebelum:1|2|3|4|5,after:Energi sesudah:1|2|3|4|5'],
+refleksi:['Refleksi','--rose','Jenis|Check-in|Lembar refleksi|Grounding|Regulasi emosi|Refleksi kognitif|Catatan wellness|Persiapan psikiater|Lembar buatanku','sheet:Isi lembar (bebas):ta']};
+const STAT='Belum dimulai|Sedang dikerjakan|Selesai|Ditunda|Dilewati|Istirahat';
+const W={mood:'Mood|Sangat berat|Kurang baik|Biasa saja|Cukup baik|Baik',energy:'Energi|Sangat rendah|Rendah|Sedang|Cukup tinggi|Tinggi',focus:'Konsentrasi|Sangat sulit|Sulit|Sedang|Cukup baik|Baik',anx:'Cemas/tegang|Tidak terasa|Ringan|Sedang|Cukup mengganggu|Sangat mengganggu',sleepq:'Kualitas tidur|Sangat buruk|Buruk|Cukup|Baik|Sangat baik'};
+const CARE=['Makan','Minum air','Mandi','Menjaga kebersihan','Istirahat','Aktivitas menyenangkan','Obat sesuai arahan dokter (jika berlaku)'];
+const Q={day:['Apa yang aku lakukan hari ini?','Hal kecil yang berhasil?','Apa yang terasa sulit?','Apa yang membantu?','Apa yang ingin kulakukan besok?'],
+w:['Apa yang berjalan baik?','Apa yang sulit?','Aktivitas yang kunikmati?','Apa yang kupelajari?','Kemajuan kecil apa?','Apa yang ingin disederhanakan?','Apa prioritasku?','Butuh lebih banyak istirahat, struktur, dukungan, atau fleksibilitas?'],
+m:['Kemenangan kecil terbesar?','Apa yang kupelajari?','Apa yang jadi lebih mudah?','Apa yang sulit dipertahankan?','Pola apa yang kulihat?','Yang paling kunikmati?','Ingin dilanjutkan?','Ingin diubah?','Apa yang perlu kuapresiasi dari diriku?','Sorotan: aktivitas, buku, topik, karya, momen bermakna'],
+y:['Apa yang kutemukan tentang diriku?','Aktivitas yang jadi rutinitas?','Pengetahuan yang kudapat?','Bacaan yang kunikmati?','Apa yang kuciptakan?','Langkah karierku?','Apa yang membantu di hari sulit?','Yang ingin kuingat?','Yang ingin kubawa ke 2028?']};
+const STAGE='Interested|Preparing|Applied|CV screening|HR interview|User interview|Psychometric test|Technical test|Final interview|Offering|Accepted|Rejected|Withdrawn|Talent pool';
+const JOB='company:Perusahaan:t,position:Posisi:t,location:Lokasi:t,date:Tanggal melamar:d,source:Sumber:t,stage:Tahap:'+STAGE+',interview:Wawancara:d,follow:Follow up:d,contact:Kontak rekrutmen:t,salary:Gaji (opsional):t,url:URL:u,notes:Catatan:ta';
+const SUP='psy:Kontak psikiater:t,next:Janji berikutnya:d,trusted:Orang tepercaya:t,signs:Tanda peringatanku:ta,ground:Grounding yang membantu:ta,steps:Langkah saat gejala makin berat:ta,emerg:Kontak darurat lokal (112 darurat, 119 ambulans):ta';
+let S={act:[],jobs:[],day:{},rev:{},sup:{},low:false,mode:'Balanced',big:false},db,V='hari',D=today(),cat='belajar',edit=null,q='';
+function save(){if(db)db.transaction('k','readwrite').objectStore('k').put(S,'s').onerror=()=>alert('Gagal menyimpan. Segera ekspor cadangan.')}
+function fields(spec,o){return spec.split(',').filter(Boolean).map(f=>{const[k,l,...r]=f.split(':'),t=r.join(':'),v=esc(o[k]);
+if(t==='ta')return`<label style="grid-column:1/-1">${l}<textarea name="${k}">${v}</textarea></label>`;
+if(t.includes('|'))return`<label>${l}<select name="${k}"><option value="">(lewati)</option>${t.split('|').map(x=>`<option ${o[k]===x?'selected':''}>${x}</option>`).join('')}</select></label>`;
+return`<label>${l}<input name="${k}" value="${v}" type="${{n:'number',d:'date',tm:'time',u:'url'}[t]||'text'}" ${t==='n'?'min="0" step="any"':''}></label>`}).join('')}
+const B=(a,l,v='')=>`<button type="button" data-a="${a}" data-v="${v}">${l}</button>`;
+const sec=(h,b)=>`<section><h2>${h}</h2>${b}</section>`;
+const bars=(items,max)=>{max=max||Math.max(1,...items.map(x=>x[1]||0));return`<div class="bar">${items.map(([l,v])=>`<div title="${l}: ${v??'tidak ada data'}">${v==null?'–':+v.toFixed(1)}<i style="height:${(v||0)/max*80}px"></i>${l}</div>`).join('')}</div>`};
+const between=(a,b)=>S.act.filter(x=>x.date>=a&&x.date<=b);
+const done=x=>x.status!=='Dilewati'&&x.status!=='Belum dimulai'&&x.status!=='Ditunda'&&x.status!=='Istirahat';
+const sum=(a,k)=>a.reduce((n,x)=>n+(+x[k]||0),0);
+const avg=(a,b,k)=>{const v=Object.entries(S.day).filter(([d,r])=>d>=a&&d<=b&&r[k]).map(e=>+e[1][k]);return v.length?v.reduce((x,y)=>x+y)/v.length:null};
+function list(a){return a.length?a.slice().sort((x,y)=>y.date.localeCompare(x.date)).map(x=>`<div class="row" style="border-bottom:1px solid var(--lav);padding:6px 0"><span style="flex:1"><b>${esc(x.name||x.type||C[x.cat][0])}</b><br><small>${fmt(x.date)}, ${C[x.cat][0]}, ${+x.dur||0} menit, ${esc(x.status||'tanpa status')}</small></span>${B('edit','Ubah',x.id)}${B('del','Hapus',x.id)}</div>`).join(''):'<p>Belum ada catatan. Kamu boleh mulai kapan saja.</p>'}
+function review(key,qs){const r=S.rev[key]||{};return sec('Refleksi (opsional)',qs.map((t,i)=>`<label>${t}<textarea data-rev="${key}" data-i="${i}">${esc(r[i])}</textarea></label>`).join(''))}
+function report(a,b){const x=between(a,b),ok=x.filter(done),days=new Set(ok.map(r=>r.date)),well=Object.entries(S.day).filter(([d,r])=>d>=a&&d<=b&&Object.keys(W).concat('hours','body').some(k=>r[k])),care=Object.entries(S.day).filter(([d])=>d>=a&&d<=b).reduce((n,[,r])=>n+(r.care||[]).length,0),jobs=S.jobs.filter(j=>j.date>=a&&j.date<=b),k=c=>ok.filter(r=>r.cat===c);
+return sec('Ringkasan',`<p>${x.length} catatan: ${ok.length} dijalani, ${x.filter(r=>r.status==='Ditunda').length} ditunda, ${x.filter(r=>r.status==='Dilewati').length} dilewati. Hari aktif ${days.size}, hari check-in ${well.length}, self-care ${care} centang, hari istirahat ${new Set(x.filter(r=>r.status==='Istirahat').map(r=>r.date)).size}.</p><div class="g">${Object.entries(C).map(([c,v])=>{const s=k(c);return`<div class="card" style="background:var(${v[1]})"><b>${v[0]}</b><br>${s.length} sesi, ${sum(s,'dur')} menit</div>`}).join('')}</div>
+<h3>Frekuensi</h3>${bars(Object.entries(C).map(([c,v])=>[v[0],k(c).length]))}<h3>Waktu (menit)</h3>${bars(Object.entries(C).map(([c,v])=>[v[0],sum(k(c),'dur')]))}
+<p>Soal latihan: ${sum(k('belajar'),'q')}. Halaman: ${sum(k('baca'),'pages')}. Kata ditulis: ${sum(k('nulis'),'words')}. Lamaran: ${jobs.length}.</p>`)+sec('Rata-rata wellness (skala 1–5)',bars(Object.keys(W).map(w=>[W[w].split('|')[0],avg(a,b,w)]),5)+'<small>Hanya dari hari yang diisi. Bukan penilaian kondisi kesehatan.</small>')}
+const nav=(s,label)=>`<div class="row">${B('go','‹ Sebelumnya',s<0?'':-1)}<h1>${label}</h1>${B('go','Berikutnya ›',1)}${B('today','Hari ini')}<input type="date" id="pick" aria-label="Pilih tanggal" min="${Y}-01-01" max="${Y}-12-31" value="${D}"></div>`;
+const views={
+hari(){const r=S.day[D]||{},tip={Gentle:'Satu hal kecil sudah cukup: minum air, atau duduk sebentar.',Balanced:'Pilih 1–3 hal yang terasa mungkin.',Active:'Ada energi? Pilih fokusmu, sisakan jeda.'}[S.mode];
+return nav(1,fmt(D))+`<p><i>Hari ini tidak harus sempurna.</i> ${tip}</p><div class="row">${['Gentle','Balanced','Active'].map(m=>B('mode',(S.mode===m?'● ':'')+m+' day',m)).join('')}${B('low',S.low?'Matikan mode energi rendah':'Mode energi rendah')}</div>`+
+sec('Catat cepat',`<div class="row">${Object.entries(C).map(([c,v])=>B('quick',v[0],c)).join('')}${B('rest','Catat istirahat')}</div>`)+
+sec('Check-in',`<div class="g">${Object.entries(W).map(([k,s])=>{const[l,...o]=s.split('|');return`<label>${l}<select data-day="${k}"><option value="">(lewati)</option>${o.map((t,i)=>`<option value="${i+1}" ${r[k]==i+1?'selected':''}>${i+1}. ${t}</option>`).join('')}</select></label>`}).join('')}<label>Durasi tidur (jam)<input type="number" min="0" max="24" step=".5" data-day="hours" value="${esc(r.hours)}"></label><label>Kondisi fisik<input data-day="body" value="${esc(r.body)}"></label></div>`)+
+sec('Self-care',CARE.map(c=>`<label><input type="checkbox" data-care="${c}" ${(r.care||[]).includes(c)?'checked':''}> ${c}</label>`).join(''))+
+sec('Aktivitas hari ini',list(between(D,D)))+
+(S.low?'':sec('Timer',`<div class="row">${B('timer','15/5','15')}${B('timer','25/5','25')}${B('timer','Custom','c')}${B('timer','Stopwatch','0')}${B('pause','Jeda / lanjut')}<b id="clock" role="timer">${clock()}</b></div>`)+sec('Refleksi harian',Q.day.map((t,i)=>`<label>${t}<textarea data-day="r${i}">${esc(r['r'+i])}</textarea></label>`).join('')))+
+sec('Close My Day',(r.closed?'<p>Terima kasih sudah memberikan waktu untuk dirimu sendiri.</p>':'<p>Lihat lagi catatanmu di atas. Yang belum selesai boleh tetap begitu.</p>')+B('close',r.closed?'Buka lagi':'Close My Day'))},
+catat(){const c=C[cat],o=S.act.find(x=>x.id===edit)||{date:D},[tl,...types]=c[2].split('|');
+return`<h1>Aktivitas</h1><div class="row">${Object.entries(C).map(([k,v])=>B('cat',(k===cat?'● ':'')+v[0],k)).join('')}</div>`+sec(c[0],`${cat==='gerak'?'<p>Kalau badan terasa tidak enak, istirahat adalah pilihan yang baik.</p>':''}<form id="f"><div class="g">${fields(`name:${cat==='baca'?'Judul':'Nama aktivitas'}:t,type:${tl}:${types.join('|')},date:Tanggal:d,start:Mulai:tm,dur:Durasi (menit):n,status:Status:${STAT},need:Kebutuhan energi:Rendah|Sedang|Tinggi,link:Tautan:u,desc:Deskripsi / langkah kecil:ta,${c[3]?c[3]+',':''}notes:Catatan:ta`,o)}</div><p><button>${edit?'Simpan perubahan':'Simpan catatan'}</button> ${edit?B('cancel','Batal'):''}</p></form>`)+sec('Riwayat '+c[0],list(S.act.filter(x=>x.cat===cat)))},
+loker(){const o=S.jobs.find(x=>x.id===edit)||{},js=S.jobs.filter(j=>JSON.stringify(j).toLowerCase().includes(q.toLowerCase())),up=S.jobs.flatMap(j=>[['Wawancara',j.interview],['Follow up',j.follow]].filter(e=>e[1]>=today()).map(e=>[e[1],e[0],j.company])).sort();
+return`<h1>Lamaran kerja</h1>`+sec(edit?'Ubah lamaran':'Tambah lamaran',`<form id="j"><div class="g">${fields(JOB,o)}</div><p><button>Simpan lamaran</button></p></form>`)+sec('Agenda dan pengingat',up.map(e=>`<p>${fmt(e[0])}: ${e[1]}, ${esc(e[2])}</p>`).join('')||'<p>Tidak ada agenda.</p>')+sec('Tabel',`<input id="q" placeholder="Cari / filter, lalu Enter" value="${esc(q)}"><div class="scroll"><table><tr><th>Perusahaan<th>Posisi<th>Tahap<th>Tanggal<th></tr>${js.map(j=>`<tr><td>${esc(j.company)}<td>${esc(j.position)}<td>${esc(j.stage)}<td>${j.date?fmt(j.date):'–'}<td>${B('edit','Ubah',j.id)}${B('del','Hapus',j.id)}`).join('')}</table></div>`)+sec('Kanban',`<div class="row" style="flex-wrap:nowrap;overflow:auto;align-items:start">${STAGE.split('|').map(s=>{const a=js.filter(j=>j.stage===s);return a.length?`<div class="card" style="background:var(--pink);min-width:160px"><b>${s}</b>${a.map(j=>`<p>${esc(j.company)}<br>${B('edit','Ubah',j.id)}</p>`).join('')}</div>`:''}).join('')}</div>`)+sec('Lamaran per bulan',bars(MON.map((m,i)=>[m,S.jobs.filter(j=>+(j.date||'').slice(5,7)===i+1&&j.date.startsWith(Y)).length])))},
+minggu(){const a=monday(D),b=add(a,6);return nav(1,`${fmt(a)} – ${fmt(b)}`)+report(clamp(a),clamp(b))+sec('Kalender minggu',bars([0,1,2,3,4,5,6].map(i=>{const d=add(a,i);return['Sen Sel Rab Kam Jum Sab Min'.split(' ')[i],between(clamp(d),clamp(d)).filter(x=>x.date===d).length]}))+'<h3>Mood harian</h3>'+bars([0,1,2,3,4,5,6].map(i=>['SSRKJSM'[i],+(S.day[add(a,i)]||{}).mood||null]),5))+review('w:'+a,Q.w)},
+bulan(){const m=D.slice(0,7),end=add(iso(new Date(Date.UTC(+Y,+m.slice(5),1))),-1),per=MON.map((n,i)=>{const p=Y+'-'+String(i+1).padStart(2,'0');return[n,p]}),c=(f)=>per.map(([n,p])=>[n,f(between(p+'-01',p+'-31').filter(done),p)]);
+return nav(1,dt(D).toLocaleDateString('id-ID',{month:'long',year:'numeric',timeZone:'UTC'}))+report(m+'-01',end)+sec('Perbandingan antar bulan','<h3>Jumlah sesi</h3>'+bars(c(x=>x.length))+'<h3>Menit belajar</h3>'+bars(c(x=>sum(x.filter(r=>r.cat==='belajar'),'dur')))+'<h3>Halaman dibaca</h3>'+bars(c(x=>sum(x,'pages')))+'<h3>Sesi gerak</h3>'+bars(c(x=>x.filter(r=>r.cat==='gerak').length))+'<h3>Rata-rata tidur (1–5)</h3>'+bars(c((_,p)=>avg(p+'-01',p+'-31','sleepq')),5)+'<h3>Rata-rata energi (1–5)</h3>'+bars(c((_,p)=>avg(p+'-01',p+'-31','energy')),5))+review('m:'+m,Q.m)},
+tahun(){const x=between(Y+'-01-01',Y+'-12-31').filter(done),n=x.length,k=c=>x.filter(r=>r.cat===c),uniq=a=>[...new Set(a.filter(Boolean))],st=s=>S.jobs.filter(j=>j.stage===s).length;
+let heat='<div class="heat">';for(let d=monday(Y+'-01-01');d<=Y+'-12-31';d=add(d,1)){const c=x.filter(r=>r.date===d).length;heat+=d<Y?'<span></span>':`<button data-a="date" data-v="${d}" title="${fmt(d)}: ${c} sesi" aria-label="${fmt(d)}: ${c} sesi" style="background:${['var(--lav)','var(--pur)','#a892d4','#8570b5'][Math.min(c,3)]}"></button>`}
+const garden=x.slice(-150).map((r,i)=>i%10===9?'🦋':['🌸','🌷','🌿','🌼','⭐'][i%5]).join(' ')||'🌱';
+const badge=[['First Small Step',n],['Curious Mind',k('belajar').length],['Reading Moments',k('baca').length],['Creative Soul',k('nulis').length],['Gentle Movement',k('gerak').length],['Career Explorer',k('karier').length+S.jobs.length],['Consistent Reflection',k('refleksi').length>=5]].filter(b=>b[1]).map(b=>'🏵️ '+b[0]).join(', ');
+return`<h1>2027 Year in Bloom</h1>`+sec('Tamanku',`<p style="font-size:1.5rem">${garden}</p><p>${badge}</p>`)+sec('Peta aktivitas',heat+'</div>')+report(Y+'-01-01',Y+'-12-31')+sec('Per kategori',`<div class="scroll"><table><tr><th>Kategori<th>Rata-rata sesi/bulan<th>Bulan teraktif</tr>${Object.entries(C).map(([c,v])=>{const m=MON.map((_,i)=>k(c).filter(r=>+r.date.slice(5,7)===i+1).length),hi=Math.max(...m);return`<tr><td>${v[0]}<td>${(k(c).length/12).toFixed(1)}<td>${hi?MON[m.indexOf(hi)]:'–'}`}).join('')}</table></div>
+<p>Lamaran ${S.jobs.length}; tahap saat ini: wawancara ${st('HR interview')+st('User interview')+st('Final interview')}, psikotes ${st('Psychometric test')}, tes teknis ${st('Technical test')}, offering ${st('Offering')}, diterima ${st('Accepted')}.</p><p>Topik belajar: ${uniq(k('belajar').map(r=>r.topic)).length}. Buku tamat: ${uniq(k('baca').filter(r=>r.shelf==='Tamat'&&!r.type?.startsWith('Artikel')).map(r=>r.name)).length}. Proyek fiksi: ${uniq(k('nulis').map(r=>r.project)).length}. Bahasa: ${esc(uniq(k('bahasa').map(r=>r.lang||'English')).join(', ')||'–')}. Kosakata: ${uniq(k('bahasa').flatMap(r=>(r.vocab||'').split(',').map(s=>s.trim()))).length}.</p>`)+review('y',Q.y)+B('print','Cetak / simpan PDF')},
+aman(){return`<h1>Mental wellness</h1>`+sec('Jika kamu tidak bisa menjaga dirimu tetap aman','<p>Kamu tidak harus menghadapinya sendirian. Segera hubungi orang tepercaya, psikiatermu, <a href="tel:112">112</a>, atau datang ke IGD terdekat.</p>')+sec('Rencana dukungan',`<div class="g">${fields(SUP,S.sup).replace(/name=/g,'data-sup=')}</div>`)+sec('Catatan pengalaman (opsional)',`<p>Perubahan tidur atau fungsi harian, pengalaman yang mengganggu, merasa kewalahan. Catat apa adanya; aplikasi tidak menafsirkan.</p><textarea data-day="exp">${esc((S.day[D]||{}).exp)}</textarea><small>Tanggal: ${fmt(D)}</small>`)+sec('Laporan untuk psikiater',B('report','Unduh catatan 30 hari'))},
+atur(){return`<h1>Pengaturan</h1>`+sec('Cadangan',`<div class="row">${B('json','Ekspor JSON')}${B('csv','Ekspor CSV')}<label>Pulihkan dari JSON <input type="file" id="imp" accept=".json"></label></div>`)+sec('Tampilan',B('big',S.big?'Huruf normal':'Huruf lebih besar'))+sec('Privasi','<p>Data hanya disimpan di browser perangkat ini, tanpa akun, iklan, atau analitik. Penyimpanan ini <b>tidak terenkripsi</b>: siapa pun yang bisa membuka perangkatmu bisa membacanya. File cadangan juga berisi data pribadi. Jangan unggah ke GitHub. Menghapus data browser akan menghapus catatan.</p>'+B('wipe','Hapus semua data'))}};
+const NAV={hari:'🌷 Hari ini',catat:'✏️ Aktivitas',loker:'💼 Loker',minggu:'🗓️ Minggu',bulan:'🌙 Bulan',tahun:'🌸 Tahun',aman:'🤍 Wellness',atur:'⚙️ Atur'};
+function render(){document.body.style.fontSize=S.big?'19px':'';$('#nav').innerHTML=Object.entries(NAV).map(([k,l])=>`<button data-a="view" data-v="${k}" class="${V===k?'on':''}">${l}</button>`).join('');$('#app').innerHTML=views[V]()}
+let T={s:0,run:false,mode:null,len:0,brk:false,last:0};
+const clock=()=>{if(T.mode===null)return'';const s=Math.round(T.mode?Math.max(0,T.len-T.s):T.s);return(T.brk?'Jeda ':'')+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>{const now=Date.now();if(T.run){T.s+=(now-T.last)/1e3;if(T.mode&&T.s>=T.len){const was=T.brk;T.brk=!was;T.s=0;T.len=was?T.mode*60:300;T.run=!was;alert(was?'Jeda selesai. Lanjut kalau sudah siap.':'Waktunya jeda 5 menit.');T.last=Date.now();}}if(T.run)T.last=Date.now();const c=$('#clock');if(c)c.textContent=clock()},500);
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,v}=b.dataset;
+if(a==='view'){V=v;edit=null}else if(a==='go'){const n=v?+v:-1;D=V==='bulan'?shiftM(D,n):clamp(add(D,V==='minggu'?7*n:n))}
+else if(a==='today')D=today();else if(a==='date'){D=v;V='hari'}else if(a==='mode'){S.mode=v;save()}else if(a==='low'){S.low=!S.low;save()}
+else if(a==='quick'){cat=v;V='catat';edit=null}else if(a==='cat'){cat=v;edit=null}else if(a==='cancel')edit=null
+else if(a==='rest'){S.act.push({id:uid(),cat:'refleksi',name:'Istirahat',date:D,status:'Istirahat',at:new Date().toISOString()});save()}
+else if(a==='close'){const r=S.day[D]||={};r.closed=!r.closed;save()}
+else if(a==='edit'){edit=v;const x=S.act.find(x=>x.id===v);if(x){cat=x.cat;V='catat'}else V='loker'}
+else if(a==='del'){if(!confirm('Hapus catatan ini?'))return;S.act=S.act.filter(x=>x.id!==v);S.jobs=S.jobs.filter(x=>x.id!==v);edit=null;save()}
+else if(a==='timer'){const m=v==='c'?+prompt('Berapa menit?','10'):+v;if(!(m>=0))return;T={s:0,run:true,mode:m,len:m*60,brk:false,last:Date.now()};$('#clock').textContent=clock();return}
+else if(a==='pause'){if(T.mode!==null){T.run=!T.run;T.last=Date.now()}return}
+else if(a==='big'){S.big=!S.big;save()}else if(a==='print')return print()
+else if(a==='json')return dl('blooming-backup.json',JSON.stringify(S),'application/json')
+else if(a==='csv'){const rows=S.act.concat(S.jobs),k=[...new Set(rows.flatMap(Object.keys))];return dl('blooming.csv','\ufeff'+[k,...rows.map(r=>k.map(h=>r[h]))].map(r=>r.map(c=>'"'+String(c??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+else if(a==='report'){const from=add(D,-29);return dl('catatan-konsultasi.txt',Object.keys(S.day).filter(d=>d>=from&&d<=D).sort().map(d=>{const r=S.day[d];return fmt(d)+'\n'+Object.keys(W).map(k=>W[k].split('|')[0]+': '+(r[k]||'-')).join(', ')+'\nTidur (jam): '+(r.hours||'-')+'\nFisik: '+(r.body||'-')+'\nCatatan: '+(r.exp||'-')}).join('\n\n')||'Belum ada catatan.','text/plain')}
+else if(a==='wipe'){if(prompt('Ketik HAPUS untuk menghapus semua data')!=='HAPUS')return;S={act:[],jobs:[],day:{},rev:{},sup:{},low:false,mode:'Balanced',big:false};save()}
+render()});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+if(d.day){(S.day[D]||={})[d.day]=t.value}else if(d.care){const r=S.day[D]||={};r.care=(r.care||[]).filter(x=>x!==d.care);if(t.checked)r.care.push(d.care)}
+else if(d.rev){(S.rev[d.rev]||={})[d.i]=t.value}else if(d.sup){S.sup[d.sup]=t.value}
+else if(edit&&t.name==='draft'){const x=S.act.find(x=>x.id===edit);if(x)x.draft=t.value}else return;save()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='pick'&&t.value){D=clamp(t.value);render()}else if(t.id==='q'){q=t.value;render()}
+else if(t.id==='imp'&&t.files[0])t.files[0].text().then(s=>{const n=JSON.parse(s);if(!Array.isArray(n.act)||!Array.isArray(n.jobs)||!n.day||!n.act.every(x=>C[x.cat]&&/^[\w-]+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date))||!n.jobs.every(x=>/^[\w-]+$/.test(x.id)))throw 0;if(!confirm('Ganti semua data dengan isi cadangan?'))return;S={...S,rev:{},sup:{},...n};save();render()}).catch(()=>alert('File cadangan tidak valid. Data lama tidak diubah.'))});
+document.addEventListener('submit',e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target)),job=e.target.id==='j',arr=job?S.jobs:S.act;
+if(!job){if(!o.date)o.date=D;if(o.date!==clamp(o.date))return alert('Pilih tanggal di tahun 2027.');o.cat=cat}
+const old=arr.find(x=>x.id===edit);if(old)Object.assign(old,o,{updated:new Date().toISOString()});else arr.push({...o,id:uid(),at:new Date().toISOString()});edit=null;save();render()});
+const req=indexedDB.open('blooming2027',1);req.onupgradeneeded=()=>req.result.createObjectStore('k');
+req.onsuccess=()=>{db=req.result;const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>{if(g.result)S=g.result;render()}};
+req.onerror=()=>{render();alert('Penyimpanan tidak tersedia; data tidak akan tersimpan.')};
+</script></body></html>
